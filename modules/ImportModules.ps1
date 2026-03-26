@@ -1,0 +1,13 @@
+$moduleRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+Import-Module (Join-Path $moduleRoot "Config.psm1") -Force
+Import-Module (Join-Path $moduleRoot "Utility.psm1") -Force
+Import-Module (Join-Path $moduleRoot "JobStore.psm1") -Force
+Import-Module (Join-Path $moduleRoot "InputHandler.psm1") -Force
+Import-Module (Join-Path $moduleRoot "GeminiBrain.psm1") -Force
+Import-Module (Join-Path $moduleRoot "VoiceGeneration.psm1") -Force
+Import-Module (Join-Path $moduleRoot "ImageGeneration.psm1") -Force
+Import-Module (Join-Path $moduleRoot "ImageToVideo.psm1") -Force
+Import-Module (Join-Path $moduleRoot "SubtitleGeneration.psm1") -Force
+Import-Module (Join-Path $moduleRoot "VideoComposition.psm1") -Force
+Import-Module (Join-Path $moduleRoot "Metadata.psm1") -Force
+Import-Module (Join-Path $moduleRoot "BuildVideoOrchestrator.psm1") -Force

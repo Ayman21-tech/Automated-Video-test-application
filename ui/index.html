@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Build Video</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b15;
+      --panel: rgba(12, 20, 36, 0.9);
+      --line: rgba(255, 255, 255, 0.08);
+      --text: #f4f7fb;
+      --muted: #9ab0cc;
+      --accent: #ffcf62;
+      --accent-2: #73d1ff;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Consolas, "SFMono-Regular", monospace;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(115, 209, 255, 0.22), transparent 30%),
+        radial-gradient(circle at 80% 20%, rgba(255, 207, 98, 0.18), transparent 25%),
+        linear-gradient(160deg, #070b15 0%, #0a1222 48%, #05070d 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+    }
+
+    .shell {
+      width: min(980px, 100%);
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(18px);
+    }
+
+    .topbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .body {
+      padding: 28px;
+      display: grid;
+      gap: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.05;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .input-row,
+    .settings {
+      display: grid;
+      gap: 12px;
+    }
+
+    input,
+    select,
+    button,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(4, 8, 18, 0.72);
+      color: var(--text);
+      padding: 16px 18px;
+      font: inherit;
+    }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    button {
+      cursor: pointer;
+      background: linear-gradient(135deg, rgba(255, 207, 98, 0.95), rgba(115, 209, 255, 0.95));
+      color: #08101e;
+      font-weight: 700;
+    }
+
+    pre {
+      margin: 0;
+      min-height: 220px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(3, 6, 14, 0.92);
+      padding: 18px;
+      overflow: auto;
+      white-space: pre-wrap;
+      color: #cde3ff;
+    }
+
+    .links {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    a {
+      color: var(--accent-2);
+    }
+
+    @media (max-width: 760px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+    <div class="body">
+      <h1>/build_video command console</h1>
+      <p>Type a command, launch a job, and watch the pipeline progress until the rendered short is ready.</p>
+
+      <div class="input-row">
+        <input id="command" value='/build_video "Why octopuses feel almost alien"' />
+      </div>
+
+      <div class="grid">
+        <select id="preset">
+          <option value="cinematic">cinematic</option>
+          <option value="educational">educational</option>
+          <option value="dark">dark</option>
+          <option value="horror">horror</option>
+        </select>
+        <input id="sceneCount" type="number" min="5" max="10" value="6" />
+        <input id="voiceId" placeholder="Optional ElevenLabs voice id" />
+      </div>
+
+      <button id="launch">Launch Video Build</button>
+
+      <div class="links" id="links"></div>
+      <pre id="status">Idle.</pre>
+    </div>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const linksEl = document.getElementById("links");
+
+    function setStatus(value) {
+      statusEl.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+    }
+
+    function renderLinks(job) {
+      linksEl.innerHTML = "";
+      if (!job || !job.artifactUrls) return;
+
+      Object.entries(job.artifactUrls).forEach(([label, href]) => {
+        if (!href) return;
+        const link = document.createElement("a");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        link.textContent = label;
+        linksEl.appendChild(link);
+      });
+    }
+
+    async function poll(jobId) {
+      while (true) {
+        const response = await fetch(`/api/jobs/${jobId}`);
+        const job = await response.json();
+        setStatus(job);
+        renderLinks(job);
+
+        if (job.status === "completed" || job.status === "failed") {
+          break;
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 4000));
+      }
+    }
+
+    document.getElementById("launch").addEventListener("click", async () => {
+      setStatus("Submitting job...");
+      linksEl.innerHTML = "";
+
+      const payload = {
+        command: document.getElementById("command").value,
+        stylePreset: document.getElementById("preset").value,
+        sceneCount: Number(document.getElementById("sceneCount").value),
+        voiceId: document.getElementById("voiceId").value || undefined
+      };
+
+      const response = await fetch("/api/build-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json();
+      setStatus(data);
+      if (data.jobId) {
+        await poll(data.jobId);
+      }
+    });
+  </script>
+</body>
+</html>

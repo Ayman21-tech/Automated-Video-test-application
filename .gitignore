@@ -1,0 +1,7 @@
+storage/jobs/*
+storage/cache/*
+storage/logs/*
+!storage/jobs/.gitkeep
+!storage/cache/.gitkeep
+!storage/logs/.gitkeep
+.env.local
